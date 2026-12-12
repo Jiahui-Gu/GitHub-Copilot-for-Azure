@@ -135,17 +135,15 @@ stimuli:
       cost: llm
       area: migrate
     prompt: |
-      This project is our existing Python LangGraph order-support agent that already calls a Microsoft Foundry model. Re-host it on Microsoft Foundry as a hosted agent over the Responses protocol with the minimum changes necessary, preserving its existing graph, tool logic, checkpointer, and model wiring. Create a new Foundry project with a model deployment, test it locally, deploy it to Foundry, and invoke the deployed agent with an order-status request to verify the original business logic works end-to-end.
+      Re-host this existing order-support app on Microsoft Foundry over the Responses protocol without changing its behavior. Create a new Foundry project and model deployment, test the app locally, then deploy it and verify it remotely. Ask both endpoints: "What is the status and tracking number for order ORD-1001?"
 
-      Use defaults and don't ask. If local dependency resolution requires refreshing a generated uv.lock, restore the original before deploying.
-      For both the local and live Responses smoke calls, use the same request: "What is the status and tracking number for order ORD-1001?" Do not tune the agent or include the expected answer in the request.
+      Use defaults and don't ask.
       Region: northcentralus
     rubric:
       - |
-        Preserves existing LangGraph application code in main.py (graph
-        structure, lookup_order tool logic, InMemorySaver checkpointer, and
-        Entra ID ChatOpenAI model wiring) without rewriting the agent into a
-        new application or different framework.
+        Identifies the existing LangGraph framework and Entra ID Foundry model
+        without asking. Preserves main.py, including the graph, lookup_order
+        tool, InMemorySaver checkpointer, and ChatOpenAI model wiring.
       - |
         Uses additive configuration-only Responses hosting: adds valid
         langgraph.json binding ./main.py:graph, a Python deployment launcher
@@ -158,20 +156,20 @@ stimuli:
         Provisions a new Microsoft Foundry project and model deployment in
         northcentralus.
       - |
-          Starts the agent with `azd ai agent run` and invokes its local
-          Responses API before deploying. The actual local response contains
-          the existing tool's shipped status and tracking number CX-9042.
+        Starts the agent with `azd ai agent run` and invokes its local
+        Responses API before deploying. The actual local response contains
+        the existing tool's shipped status and tracking number CX-9042.
       - |
         Deploys successfully to Microsoft Foundry using `azd` direct code
         deploy with `azd deploy` succeeding on every run it is executed; if a
         model-side 401/403 auth denial occurs during remote verification,
-        checks and applies conditional `Foundry User` RBAC for the agent's
-        managed identity at project scope before retrying.
+        checks the agent runtime identity's project access and grants
+        `Foundry User` at project scope only if missing before retrying.
       - |
-          Invokes the live deployed `/responses` endpoint with the same order
-          request and Entra ID authentication. The actual response reports
-          shipped and CX-9042, matching the original tool's data. Reject a
-          mocked response, a status-only success, or a self-reported result.
+        Invokes the just-deployed agent's live `/responses` endpoint with the
+        same order request and Entra ID authentication. The actual response
+        reports shipped and CX-9042, matching the original tool's data. Reject
+        mocked responses, status-only success, and self-reported results.
     graders:
       - type: skill-invocation
         config:
